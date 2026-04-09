@@ -1,0 +1,54 @@
+import Foundation
+
+@MainActor
+@Observable
+final class {{FeatureName}}ViewModel {
+
+    // MARK: - State
+
+    enum ViewState {
+        case idle
+        case loading
+        case loaded([/* TODO: モデルに置き換える */String])
+        case refreshing([/* TODO: モデルに置き換える */String])
+        case error(String)
+    }
+
+    private(set) var state: ViewState = .idle
+
+    // MARK: - Dependencies
+
+    private let useCase: {{FeatureName}}UseCaseProtocol
+
+    // MARK: - Init
+
+    init(useCase: {{FeatureName}}UseCaseProtocol) {
+        self.useCase = useCase
+    }
+
+    // MARK: - Actions
+
+    func onAppear() async {
+        guard case .idle = state else { return }
+        await load()
+    }
+
+    func refresh() async {
+        if case .loaded(let current) = state {
+            state = .refreshing(current)
+        }
+        await load()
+    }
+
+    // MARK: - Private
+
+    private func load() async {
+        if case .idle = state { state = .loading }
+        do {
+            let items = try await useCase.fetchItems()
+            state = .loaded(items)
+        } catch {
+            state = .error(error.localizedDescription)
+        }
+    }
+}
